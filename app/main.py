@@ -2,7 +2,8 @@ from fastapi import FastAPI, HTTPException, Query
 from app.models import Embed
 from app.urls import domain_of, normalize_url
 from typing import Annotated
-from app import media
+from app import media, oembed
+from app.providers import find_provider
 
 app = FastAPI(
     title="better-embeds",
@@ -21,26 +22,18 @@ async def get_embed(url: Annotated[str, Query(description="The link to embed", m
     except ValueError as e: 
         raise HTTPException(status_code=400, detail=str(e))
 
+    provider = find_provider(clean)
+    if provider:
+        try:
+            return await oembed.resolve(clean, provider)
+        except Exception:
+            pass 
+
     domain = domain_of(clean)
-
-    if domain in {"youtube.com", "youtu.be"}:
-        try: 
-            m = await media.resolve(clean)
-            return Embed(
-                url=clean,
-                provider=domain,
-                site_name=domain,
-                type="video",
-                source="media",
-                title=m.title or None,
-                media_url=m.media_url
-            )
-        except media.MediaError:
-            pass
-
     return Embed(
         url=clean,
         provider=domain,
         site_name=domain,
-        title="test"
+        type="link",
+        source="fallback",
     )
