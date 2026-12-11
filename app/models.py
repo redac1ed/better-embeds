@@ -9,7 +9,6 @@ class Embed(BaseModel):
     provider: str
     type: EmbedType = "link"
     source: Source = "fallback"
-
     title: str | None = None
     description: str | None = None
     author_name: str | None = None
