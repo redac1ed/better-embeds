@@ -12,7 +12,7 @@ def normalize_url(raw: str) -> str:
     if len(url) > MAX_URL_LENGTH:
         raise ValueError("URL too long")
     if "://" not in url: 
-        url += "https://"
+        url = "https://" + url
 
     parts = urlparse(url)
     if parts.scheme not in ("http", "https"):

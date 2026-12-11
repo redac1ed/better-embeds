@@ -2,7 +2,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 EmbedType = Literal["video", "photo", "rich", "link"]
-Source = Literal["oembed", "iframe", "discovery", "opengraph", "fallback"]
+Source = Literal["oembed", "iframe", "discovery", "opengraph", "fallback", "media"]
 
 class Embed(BaseModel):
     url: str 
@@ -22,3 +22,4 @@ class Embed(BaseModel):
     width: int | None = None
     height: int | None = None
     aspect_ratio: float | None = None
+    media_url: str | None = None
