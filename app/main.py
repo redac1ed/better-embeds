@@ -1,8 +1,8 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from app.models import Embed
 from app.urls import domain_of, normalize_url
 from typing import Annotated
-from app import media, oembed
+from app import oembed, sources
 from app.providers import find_provider
 
 app = FastAPI(
@@ -24,11 +24,11 @@ async def get_embed(url: Annotated[str, Query(description="The link to embed", m
 
     provider = find_provider(clean)
 
-    if provider and provider.name == "youtube":
+    if provider and provider.name in sources.SOURCES:
         try:
-            m = await media.resolve(clean)
+            m = await sources.resolve(provider.name, clean)
             return Embed(
-                url=clean, provider="youtube", site_name="YouTube",
+                url=clean, provider=provider.name, site_name=m.site_name or provider.name,
                 type="video", source="media",
                 title=m.title or None,
                 thumbnail_url=m.thumbnail_url,
@@ -51,3 +51,10 @@ async def get_embed(url: Annotated[str, Query(description="The link to embed", m
         type="link",
         source="fallback",
     )
+
+@app.get("/api/stream/{provider}/{media_id}")
+async def get_stream(provider: str, media_id: str, request: Request):
+    try:
+        return await sources.stream(provider, media_id, request.headers.get("range"))
+    except sources.MediaError as e:
+        raise HTTPException(status_code=502, detail=str(e))

@@ -1,2 +1,5 @@
 /venv
 /app/__pycache__
+.env
+.env.*
+/app/sources/__pycache__
