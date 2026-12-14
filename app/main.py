@@ -29,14 +29,22 @@ async def get_embed(url: Annotated[str, Query(description="The link to embed", m
             m = await sources.resolve(provider.name, clean)
             return Embed(
                 url=clean, provider=provider.name, site_name=m.site_name or provider.name,
-                type="video", source="media",
+                type=m.type, source="media",
                 title=m.title or None,
                 thumbnail_url=m.thumbnail_url,
                 media_url=m.media_url,
+                description=m.description,
+                author_name=m.author_name,
+                author_url=m.author_url,
+                favicon=m.favicon,
+                published_at=m.published_at,
+                width=m.width,
+                height=m.height,
+                aspect_ratio=round(m.width / m.height, 4) if m.width and m.height else None,
             )
         except Exception:
             pass
-
+        
     if provider:
         try:
             return await oembed.resolve(clean, provider)

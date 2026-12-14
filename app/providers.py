@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-
 @dataclass(frozen=True)
 class Provider: 
     name: str
@@ -17,6 +16,7 @@ PROVIDERS: tuple[Provider, ...] = (
     Provider("spotify", "https://open.spotify.com/oembed", ("spotify.com",)),
     Provider("soundcloud", "https://soundcloud.com/oembed", ("soundcloud.com",)),
     Provider("bluesky", "https://embed.bsky.app/oembed", ("bsky.app",)),
+    Provider("instagram", "https://api.instagram.com/oembed", ("instagram.com",)),
 )
 
 def find_provider(url: str) -> Provider | None: 

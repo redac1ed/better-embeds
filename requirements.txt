@@ -5,3 +5,4 @@ selectolax>=0.3.27
 pytest>=8.0
 yt-dlp[default]
 deno
+python-dotenv
