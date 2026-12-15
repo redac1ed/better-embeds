@@ -10,7 +10,6 @@
     <meta property="og:site_name" content="{{ embed.site_name or embed.provider }}">
     <meta property="og:url" content="{{ page_url }}">
     <meta property="og:title" content="{{ embed.title or '' }}">
-    {% if embed.description %}
     {% if og_description %}<meta property="og:description" content="{{ og_description }}">{% endif %}
     {% if embed.type == 'video' and embed.media_url %}
     <meta property="og:type" content="video.other">
