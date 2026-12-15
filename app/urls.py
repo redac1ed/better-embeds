@@ -30,7 +30,7 @@ def normalize_url(raw: str) -> str:
 
 def domain_of(url: str) -> str: 
     """
-        Parses `[www/m].youtube.com` to `youtube.com`
+        Parses `[www/m].youtube.com` to `youtube.com` (as an example, can be used for other providers as well)
     """
     host = urlparse(url).hostname or ""
     return host.removeprefix("www.").removeprefix("m.")

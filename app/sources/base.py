@@ -1,18 +1,19 @@
-import os
+import re
 import time
 import httpx
 from dataclasses import dataclass
 from selectolax.lexbor import LexborHTMLParser
-from dotenv import load_dotenv
+from datetime import datetime
 
-load_dotenv()
 
 BOT_UA = "TelegramBot (like TwitterBot)"
 TIMEOUT = 15.0
-LINKPREVIEW_KEY = os.environ.get("LINKPREVIEW_KEY", "")
-METADATA_API = "https://api.linkpreview.net/"
+METADATA_API = "https://api.metadata.party/extract"
 METADATA_TTL = 3600.0
 _meta_cache: dict[str, tuple[float, dict]] = {}
+_LIKES = re.compile(r"([\d,]+)\s+likes?", re.I)
+_COMMENTS = re.compile(r"([\d,]+)\s+comments?", re.I)
+_DATE = re.compile(r"on ([A-Z][a-z]+ \d{1,2}, \d{4})")
 
 class MediaError(Exception):
     pass
@@ -31,6 +32,10 @@ class Media:
     published_at: str | None = None
     width: int | None = None
     height: int | None = None
+    view_count: int | None = None
+    like_count: int | None = None
+    comment_count: int | None = None 
+    repost_count: int | None = None 
 
 async def fetch_meta(url: str) -> dict[str, str]:
     """
@@ -85,28 +90,47 @@ async def metadata(url: str) -> dict:
         return hit[1]
     try:
         async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as c:
-            r = await c.get(METADATA_API, params={"q": url}, headers={"X-Linkpreview-Api-Key": LINKPREVIEW_KEY})
+            r = await c.post(METADATA_API, json={"url": url})
             data = r.json() if r.status_code == 200 else {}
     except Exception:
         data = {}
     _meta_cache[url] = (time.time(), data)
     return data
 
-async def build_media(url: str, fixer: dict, site_name: str, author_url: str | None, favicon: str | None) -> Media:
+def _count(pattern: re.Pattern, text: str) -> int | None:
+    m = pattern.search(text)
+    return int(m.group(1).replace(",", "")) if m else None
+
+def _iso_date(text: str) -> str | None:
+    m = _DATE.search(text)
+    if not m: 
+        return None
+    try: 
+        return datetime.strptime(m.group(1), "%B %d, %Y").strftime("%Y-%m-%d")
+    except ValueError:
+        return None
+
+async def build_media(url: str, fixer: dict, site_name: str, author_url: str | None, favicon: str | None, meta: dict | None = None) -> Media:
     """
         Returns the media URL with other metadata
     """
-    meta = await metadata(url)
+    if meta is None:
+        meta = await metadata(url)
+    desc = meta.get("description") or ""
+    images = meta.get("images") or []
     return Media(
         media_url=fixer["media_url"],
         type=fixer["type"],
         title=fixer["title_hint"] or meta.get("title") or "",
         description=fixer["description_hint"] or meta.get("description"),
-        thumbnail_url=meta.get("image"),
+        thumbnail_url=images[0] if images else None,
         author_name=fixer["title_hint"] or None,
         author_url=author_url,
         site_name=site_name,
         favicon=favicon,
+        published_at=_iso_date(desc),
         width=fixer["width"],
         height=fixer["height"],
+        like_count=_count(_LIKES, desc),
+        comment_count=_count(_COMMENTS, desc)
     )

@@ -30,6 +30,9 @@ class Stream:
     published_at: str | None
     thumbnail: str | None
     at: float
+    view_count: int | None 
+    like_count: int | None 
+    comment_count: int | None
 
 _http = httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True)
 _cache: dict[str, Stream] = {}
@@ -92,6 +95,9 @@ async def _fetch(vid: str) -> Stream:
             published_at=published,
             thumbnail=info.get("thumbnail"),
             at=time.time(),
+            view_count=info.get("view_count"),
+            like_count=info.get("like_count"),
+            comment_count=info.get("comment_count")
         )
         _cache[vid] = s
         return s
@@ -160,6 +166,9 @@ async def resolve(url: str) -> Media:
         site_name="YouTube",
         favicon="https://www.youtube.com/favicon.ico",
         published_at=s.published_at,
+        view_count=s.view_count,
+        like_count=s.like_count,
+        comment_count=s.comment_count
     )
 
 async def stream(vid: str, range_header: str | None) -> StreamingResponse:

@@ -22,3 +22,8 @@ class Embed(BaseModel):
     height: int | None = None
     aspect_ratio: float | None = None
     media_url: str | None = None
+    view_count: int | None = None 
+    like_count: int | None = None
+    comment_count: int | None = None
+    comment_count: int | None = None
+    repost_count: int | None = None

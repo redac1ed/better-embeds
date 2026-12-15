@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% if embed %}
+    <title>{{ embed.title or embed.site_name or "better-embeds" }}</title>
+    {% if embed.favicon %}
+    <link rel="icon" href="{{ embed.favicon }}">{% endif %}
+    <meta property="og:site_name" content="{{ embed.site_name or embed.provider }}">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:title" content="{{ embed.title or '' }}">
+    {% if embed.description %}
+    {% if og_description %}<meta property="og:description" content="{{ og_description }}">{% endif %}
+    {% if embed.type == 'video' and embed.media_url %}
+    <meta property="og:type" content="video.other">
+    <meta property="og:video" content="{{ embed.media_url }}">
+    <meta property="og:video:secure_url" content="{{ embed.media_url }}">
+    <meta property="og:video:type" content="video/mp4">
+    {% if embed.width %}
+    <meta property="og:video:width" content="{{ embed.width }}">{% endif %}
+    {% if embed.height %}
+    <meta property="og:video:height" content="{{ embed.height }}">{% endif %}
+    <meta name="twitter:card" content="player">
+    <meta name="twitter:player:stream" content="{{ embed.media_url }}">
+    <meta name="twitter:player:stream:content_type" content="video/mp4">
+    {% if embed.thumbnail_url %}
+    <meta property="og:image" content="{{ embed.thumbnail_url }}">{% endif %}
+    {% elif embed.type == 'photo' and embed.media_url %}
+    <meta property="og:image" content="{{ embed.media_url }}">
+    <meta name="twitter:card" content="summary_large_image">
+    {% elif embed.thumbnail_url %}
+    <meta property="og:image" content="{{ embed.thumbnail_url }}">
+    <meta name="twitter:card" content="summary_large_image">
+    {% else %}
+    <meta name="twitter:card" content="summary">
+    {% endif %}
+    {% else %}
+    <title>better-embeds</title>
+    {% endif %}
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <main class="wrap">
+        {% if error %}
+        <div class="card">
+            <h1>Couldn't embed that</h1>
+            <p>{{ error }}</p>
+        </div>
+        {% elif not embed %}
+        <div class="card">
+            <h1>better-embeds</h1>
+            <p>Append a link, e.g. <code>/https://youtu.be/dQw4w9WgXcQ</code></p>
+        </div>
+        {% else %}
+        <article class="embed">
+            {% if embed.type == 'video' and embed.media_url %}
+            <video class="player {% if embed.aspect_ratio and embed.aspect_ratio < 1 %}portrait{% endif %}"
+                src="{{ embed.media_url }}" controls playsinline {% if embed.thumbnail_url
+                %}poster="{{ embed.thumbnail_url }}" {% endif %}></video>
+            {% elif embed.type == 'photo' and embed.media_url %}
+            <img class="player" src="{{ embed.media_url }}" alt="{{ embed.title or '' }}">
+            {% elif embed.html %}
+            <div class="rich">{{ embed.html | safe }}</div>
+            {% elif embed.thumbnail_url %}
+            <a href="{{ embed.url }}"><img class="player" src="{{ embed.thumbnail_url }}"
+                    alt="{{ embed.title or '' }}"></a>
+            {% endif %}
+            <div class="meta">
+                {% if embed.title %}<h1 class="title">{% if embed.author_url %}<a href="{{ embed.author_url }}">{{
+                        embed.title }}</a>{% else %}{{ embed.title }}{% endif %}</h1>{% endif %}
+                {% if embed.author_name and embed.author_name != embed.title %}<p class="author">{{ embed.author_name }}
+                {% if stats_line %}<p class="stats">{{ stats_line }}</p>{% endif %}
+                {% if embed.published_at %}<p class="date">{{ embed.published_at[:10] }}</p>{% endif %}
+                </p>{% endif %}
+                {% if embed.description %}<p class="desc">{{ embed.description }}</p>{% endif %}
+                <p class="src">
+                    {% if embed.favicon %}<img class="fav" src="{{ embed.favicon }}" alt="">{% endif %}
+                    <a href="{{ embed.url }}">{{ embed.site_name or embed.provider }}</a>
+                    {% if embed.published_at %}&middot; {{ embed.published_at[:10] }}{% endif %}
+                </p>
+            </div>
+        </article>
+        {% endif %}
+    </main>
+</body>
+
+</html>
