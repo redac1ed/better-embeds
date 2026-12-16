@@ -7,13 +7,14 @@ from datetime import datetime
 
 
 BOT_UA = "TelegramBot (like TwitterBot)"
-TIMEOUT = 15.0
+TIMEOUT = 6.0
 METADATA_API = "https://api.metadata.party/extract"
 METADATA_TTL = 3600.0
 _meta_cache: dict[str, tuple[float, dict]] = {}
-_LIKES = re.compile(r"([\d,]+)\s+likes?", re.I)
-_COMMENTS = re.compile(r"([\d,]+)\s+comments?", re.I)
+_LIKES = re.compile(r"(\d[\d.,]*[KMB]?)\s+likes?", re.I)
+_COMMENTS = re.compile(r"(\d[\d.,]*[KMB]?)\s+comments?", re.I)
 _DATE = re.compile(r"on ([A-Z][a-z]+ \d{1,2}, \d{4})")
+_SCALE = {"K": 1_000, "M": 1_000_000, "B": 1_000_000_000}
 
 class MediaError(Exception):
     pass
@@ -99,7 +100,13 @@ async def metadata(url: str) -> dict:
 
 def _count(pattern: re.Pattern, text: str) -> int | None:
     m = pattern.search(text)
-    return int(m.group(1).replace(",", "")) if m else None
+    if not m: 
+        return None 
+    raw = m.group(1).replace(",", "").upper()
+    try: 
+        return int(float(raw.rstrip("KMB")) * _SCALE.get(raw[-1], 1))
+    except ValueError:
+        return None
 
 def _iso_date(text: str) -> str | None:
     m = _DATE.search(text)

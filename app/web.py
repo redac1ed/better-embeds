@@ -1,3 +1,4 @@
+from urllib.parse import urlencode
 from fastapi import APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
@@ -26,6 +27,12 @@ def _stats_line(e: Embed) -> str:
     if e.repost_count:
         parts.append(f"\N{CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS} {_humanize(e.repost_count)}")
     return "  ".join(parts)
+
+def _oembed_url(base_url: str, e: Embed) -> str:
+    provider = " \N{BULLET} ".join(p for p in (e.site_name or e.provider, e.author_name) if p)
+    author = "  \N{BULLET}  ".join(p for p in (_stats_line(e), (e.published_at or "")[:10]) if p)
+    query = urlencode({"provider": provider, "provider_url": e.author_url or e.url, "author": author, "author_url": e.url})
+    return base_url.rstrip("/") + "/oembed.json?" + query
 
 async def build_embed(clean: str, base_url: str | None = None) -> Embed:
     """
@@ -88,10 +95,14 @@ def _target(path: str, request: Request) -> str:
 async def favicon():
     return Response(status_code=204)
 
+@router.get("/oembed.json")
+async def oembed_json(provider: str = "", provider_url: str = "", author: str = "", author_url: str = ""): 
+    return {"version": "1.0", "type": "link", "provider_name": provider, "provider_url": provider_url, "author_name": author, "author_url": author_url}
+
 @router.get("/{path:path}", response_class=HTMLResponse)
 async def embed_page(path: str, request: Request, url: str | None = Query(None)): 
     raw = url or _target(path, request)
-    ctx = {"embed": None, "error": None, "page_url": str(request.url), "stats_line": "", "og_description": None}
+    ctx = {"embed": None, "error": None, "page_url": str(request.url), "stats_line": "", "og_description": None, "oembed_url": None}
     if not raw:
         return templates.TemplateResponse(request, "embed.html", ctx)
     try:
@@ -101,10 +112,7 @@ async def embed_page(path: str, request: Request, url: str | None = Query(None))
         return templates.TemplateResponse(request, "embed.html", ctx, status_code=400)
     embed = await build_embed(clean, str(request.base_url))
     ctx["embed"] = embed
-    stats_line = _stats_line(embed)
-    ctx["stats_line"] = stats_line
-    og_desc = embed.description or ""
-    if stats_line:
-        og_desc = f"{stats_line}\n{og_desc}".strip()
-    ctx["og_description"] = og_desc or None
+    ctx["stats_line"] = _stats_line(embed)
+    ctx["og_description"] = embed.description
+    ctx["oembed_url"] = _oembed_url(str(request.base_url), embed)
     return templates.TemplateResponse(request, "embed.html", ctx)

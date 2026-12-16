@@ -8,7 +8,7 @@ import yt_dlp
 from fastapi.responses import StreamingResponse
 from app.sources.base import Media, MediaError
 
-CLIENTS = ("default", "tv_downgraded")
+CLIENTS = ("tv_simply", "default", "tv_downgraded")
 FORMAT = "best[ext=mp4][vcodec!=none][acodec!=none]/18"
 TTL = 3 * 3600
 CHUNK = 10 * 1024 * 1024
@@ -115,13 +115,17 @@ async def _get(vid: str) -> Stream:
         task.add_done_callback(lambda _: _pending.pop(vid, None))
     return await task
 
-async def _open(s: Stream, start: int, end: int) -> httpx.Response | None:
-    req = _http.build_request("GET", s.url, headers={**s.headers, "Range": f"bytes={start}-{end}"})
-    r = await _http.send(req, stream=True)
-    if r.status_code in (200, 206):
-        return r
-    await r.aclose()
-    return None
+async def _open(s: Stream, start: int, end: int, patient: bool = False) -> httpx.Response | None:
+    deadline = time.monotonic() + WARMUP
+    while True: 
+        req = _http.build_request("GET", s.url, headers={**s.headers, "Range": f"bytes={start}-{end}"})
+        r = await _http.send(req, stream=True)
+        if r.status_code in (200, 206):
+            return r 
+        await r.aclose()
+        if r.status_code != 403 or not patient or time.monotonic() > deadline: 
+            return None 
+        await asyncio.sleep(1)
 
 async def _relay(s: Stream, r: httpx.Response | None, start: int, end: int):
     pos = start
@@ -178,11 +182,11 @@ async def stream(vid: str, range_header: str | None) -> StreamingResponse:
     s = await _get(vid)
     rng = _parse_range(range_header, s.size)
     start, end = rng or (0, s.size - 1)
-    first = await _open(s, start, min(start + CHUNK - 1, end))
+    first = await _open(s, start, min(start + CHUNK - 1, end), patient=True)
     if first is None:
         _cache.pop(vid, None)
         s = await _get(vid)
-        first = await _open(s, start, min(start + CHUNK - 1, end))
+        first = await _open(s, start, min(start + CHUNK - 1, end), patient=True)
         if first is None:
             raise MediaError("YT: googlevideo refused the stream")
     headers = {"Accept-Ranges": "bytes", "Content-Length": str(end - start + 1)}
