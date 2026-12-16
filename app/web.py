@@ -6,9 +6,18 @@ from app.models import Embed
 from app.providers import find_provider
 from app.urls import normalize_url, domain_of
 from app import sources, oembed
+import re
 
 templates = Jinja2Templates(directory="app/templates")
 router = APIRouter()
+SUPPORTED = {
+    "youtube": r"(?:youtu\.be/|youtube\.com/(?:watch\?\S*v=|shorts/|embed/|live/))[A-Za-z0-9_-]{11}",
+    "tiktok": r"(?:vm|vt)\.tiktok\.com/[\w.-]+|tiktok\.com/(?:t/[\w.-]+|@[\w.-]+/(?:video|photo)/\d+)",
+    "instagram": r"instagram\.com/(?:p|reel|reels|tv)/[\w-]+",
+    "twitter": r"(?:twitter|x)\.com/[\w.]+/status/\d+",
+    "reddit": r"reddit\.com/r/\w+/comments/\w+",
+    "spotify": r"(?:open\.)?spotify\.com/(?:intl-\w+/)?(?:track|album|playlist|episode|show)/\w+",
+}
 
 def _humanize(n: int) -> str:
     for unit, step in (("B", 1_000_000_000), ("M", 1_000_000), ("K", 1_000)):
@@ -102,15 +111,18 @@ async def oembed_json(provider: str = "", provider_url: str = "", author: str = 
 @router.get("/{path:path}", response_class=HTMLResponse)
 async def embed_page(path: str, request: Request, url: str | None = Query(None)): 
     raw = url or _target(path, request)
-    ctx = {"embed": None, "error": None, "page_url": str(request.url), "stats_line": "", "og_description": None, "oembed_url": None}
     if not raw:
-        return templates.TemplateResponse(request, "embed.html", ctx)
+        return templates.TemplateResponse(request, "home.html", {"base": str(request.base_url).rstrip("/"), "patterns": list(SUPPORTED.values())})
+    ctx = {"embed": None, "error": None, "page_url": str(request.url), "stats_line": "", "og_description": None, "oembed_url": None}
     try:
         clean = normalize_url(raw)
     except ValueError as e:
         ctx["error"] = str(e)
         return templates.TemplateResponse(request, "embed.html", ctx, status_code=400)
     embed = await build_embed(clean, str(request.base_url))
+    if embed.source == "fallback":
+        ctx["error"] = "Oops! Either that link isn't supported, or it's missing the required ID."
+        return templates.TemplateResponse(request, "embed.html", ctx, status_code=422)
     ctx["embed"] = embed
     ctx["stats_line"] = _stats_line(embed)
     ctx["og_description"] = embed.description
