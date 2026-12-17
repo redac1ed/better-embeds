@@ -30,7 +30,6 @@
                 <li class="chip">Instagram</li>
                 <li class="chip">X / Twitter</li>
                 <li class="chip">Reddit</li>
-                <li class="chip">Spotify</li>
             </ul>
         </section>
         <footer class="foot">
@@ -45,7 +44,7 @@
         var SUPPORTED = JSON.parse(document.getElementById("patterns").textContent).map(function (p) { return new RegExp(p, "i"); });
         function go(e) {
             e.preventDefault();
-            var v = document.getElementById("link").value.trim();
+            var v = document.getElementById("link").value.trim().replace(/^\/+/, "");
             var msg = document.getElementById("msg");
             if (!v) return false;
             if (!SUPPORTED.some(function (r) { return r.test(v); })) {

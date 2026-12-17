@@ -17,7 +17,6 @@ SUPPORTED = {
     "instagram": r"instagram\.com/(?:p|reel|reels|tv)/[\w-]+",
     "twitter": r"(?:twitter|x)\.com/(?:[\w.]+|i/web)/status/\d+",
     "reddit": r"reddit\.com/(?:(?:r|u|user)/[\w-]+/)?comments/\w+|redd\.it/\w+",
-    "spotify": r"(?:open\.)?spotify\.com/(?:intl-\w+/)?(?:track|album|playlist|episode|show)/\w+",
 }
 
 def _humanize(n: int) -> str:
@@ -44,6 +43,9 @@ def _oembed_url(base_url: str, e: Embed) -> str:
     query = urlencode({"provider": provider, "provider_url": e.author_url or e.url, "author": author, "author_url": e.url})
     return base_url.rstrip("/") + "/oembed.json?" + query
 
+def _http_url(u: str | None) -> str | None:
+    return u if u and u.startswith(("https://", "http://")) else None
+
 async def build_embed(clean: str, base_url: str | None = None) -> Embed:
     """
         Resolves a URL to an Embed card
@@ -55,18 +57,20 @@ async def build_embed(clean: str, base_url: str | None = None) -> Embed:
             media_url = m.media_url
             if base_url and media_url and media_url.startswith("/"):
                 media_url = base_url.strip("/") + media_url
+            elif media_url and not media_url.startswith(("https://", "http://", "/")):
+                media_url = None
             return Embed(
                 url=clean, 
                 provider=provider.name, 
                 site_name=m.site_name or provider.name,
                 type=m.type, source="media",
                 title=m.title or None,
-                thumbnail_url=m.thumbnail_url,
+                thumbnail_url=_http_url(m.thumbnail_url),
                 media_url=media_url,
                 description=m.description,
                 author_name=m.author_name,
-                author_url=m.author_url,
-                favicon=m.favicon,
+                author_url=_http_url(m.author_url),
+                favicon=_http_url(m.favicon),
                 published_at=m.published_at,
                 width=m.width,
                 height=m.height,
@@ -80,7 +84,10 @@ async def build_embed(clean: str, base_url: str | None = None) -> Embed:
             log.warning("source %s failed for %s: %s", provider.name, clean, e)
     if provider: 
         try: 
-            return await oembed.resolve(clean, provider)
+            e = await oembed.resolve(clean, provider)
+            e.author_url = _http_url(e.author_url)
+            e.thumbnail_url = _http_url(e.thumbnail_url)
+            return e
         except Exception as e:
             log.warning("oembed %s failed for %s: %s", provider.name, clean, e  )
     domain = domain_of(clean)

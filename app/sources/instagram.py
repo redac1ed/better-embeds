@@ -21,7 +21,9 @@ def _info(url: str) -> dict:
     try:
         with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "format": FORMAT}) as y:
             info = y.extract_info(url, download=False)
-    except yt_dlp.utils.DownloadError:
+    except Exception:
+        return {}
+    if not info:
         return {}
     if info.get("_type") == "playlist":
         info = next((e for e in info.get("entries") or [] if e and e.get("url")), {})

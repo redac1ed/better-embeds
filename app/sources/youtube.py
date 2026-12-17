@@ -66,9 +66,13 @@ def _extract(vid: str, client: str) -> dict:
 async def _probe_size(url: str, headers: dict) -> int | None:
     deadline = time.monotonic() + WARMUP
     while True:
-        r = await _http.get(url, headers={**headers, "Range": "bytes=0-0"})
+        try:
+            r = await _http.get(url, headers={**headers, "Range": "bytes=0-0"})
+        except httpx.HTTPError:
+            return None
         if r.status_code == 206:
-            return int(r.headers["content-range"].rsplit("/", 1)[1])
+            total = r.headers.get("content-range", "").rsplit("/", 1)[-1]
+            return int(total) if total.isdigit() else None
         if r.status_code != 403 or time.monotonic() > deadline:
             return None
         await asyncio.sleep(1)
@@ -78,8 +82,11 @@ async def _fetch(vid: str) -> Stream:
     for client in CLIENTS:
         try:
             info = await asyncio.to_thread(_extract, vid, client)
-        except yt_dlp.utils.DownloadError as e:
+        except Exception as e:
             errors.append(f"{client}: {e}")
+            continue
+        if not info or not info.get("url") or not info.get("ext"):
+            errors.append(f"{client}: no direct stream URL")
             continue
         headers = info.get("http_headers") or {}
         size = await _probe_size(info["url"], headers)
@@ -103,6 +110,8 @@ async def _fetch(vid: str) -> Stream:
             width=int(info["width"]) if info.get("width") else None,
             height=int(info["height"]) if info.get("height") else None,
         )
+        if len(_cache) >= 500:
+            _cache.pop(next(iter(_cache)))
         _cache[vid] = s
         return s
     raise MediaError("; ".join(errors))
@@ -123,7 +132,10 @@ async def _open(s: Stream, start: int, end: int, patient: bool = False) -> httpx
     deadline = time.monotonic() + WARMUP
     while True: 
         req = _http.build_request("GET", s.url, headers={**s.headers, "Range": f"bytes={start}-{end}"})
-        r = await _http.send(req, stream=True)
+        try:
+            r = await _http.send(req, stream=True)
+        except httpx.HTTPError:
+            return None
         if r.status_code in (200, 206):
             return r 
         await r.aclose()
@@ -135,10 +147,14 @@ async def _relay(s: Stream, r: httpx.Response | None, start: int, end: int):
     pos = start
     try:
         while r is not None:
+            sent = 0
             async for chunk in r.aiter_bytes():
+                sent += len(chunk)
                 yield chunk
             await r.aclose()
-            pos = min(pos + CHUNK, end + 1)
+            if sent == 0:
+                break
+            pos += sent
             r = await _open(s, pos, min(pos + CHUNK - 1, end)) if pos <= end else None
     finally:
         if r is not None:

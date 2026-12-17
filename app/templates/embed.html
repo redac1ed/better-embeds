@@ -62,7 +62,7 @@
             {% elif embed.type == 'photo' and embed.media_url %}
             <img class="player" src="{{ embed.media_url }}" alt="{{ embed.title or '' }}">
             {% elif embed.html %}
-            <div class="rich">{{ embed.html | safe }}</div>
+            <div class="rich"><iframe sandbox="allow-scripts allow-popups allow-presentation" srcdoc="{{ embed.html }}" style="width:100%;border:0;height:{{ embed.height + 16 if embed.height else 360 }}px"></iframe></div>
             {% elif embed.thumbnail_url %}
             <a href="{{ embed.url }}"><img class="player" src="{{ embed.thumbnail_url }}"
                     alt="{{ embed.title or '' }}"></a>

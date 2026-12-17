@@ -9,7 +9,7 @@ from app.web import router, build_embed
 app = FastAPI(
     title="better-embeds",
     description="An embed site for images, videos and more, supporting major platforms like YT, IG, TikTok etc.",
-    version="0.0.67"
+    version="1.0.0"
 )
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")

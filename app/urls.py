@@ -11,12 +11,16 @@ def normalize_url(raw: str) -> str:
         raise ValueError("URL is empty")
     if len(url) > MAX_URL_LENGTH:
         raise ValueError("URL too long")
+    if any(ord(c) < 32 for c in url):
+        raise ValueError("Invalid characters in URL")
     if "://" not in url: 
         url = "https://" + url
 
     parts = urlparse(url)
     if parts.scheme not in ("http", "https"):
         raise ValueError("Only HTTP/HTTPS links supported")
+    if parts.username or parts.password:
+        raise ValueError("Credentials in URL not allowed")
     if not parts.hostname or "." not in parts.hostname:
         raise ValueError("No valid domain in URL")
 

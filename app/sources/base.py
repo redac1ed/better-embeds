@@ -95,6 +95,8 @@ async def metadata(url: str) -> dict:
             data = r.json() if r.status_code == 200 else {}
     except Exception:
         data = {}
+    if len(_meta_cache) >= 500:
+        _meta_cache.pop(next(iter(_meta_cache)))
     _meta_cache[url] = (time.time(), data)
     return data
 
