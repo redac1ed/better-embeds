@@ -6,16 +6,17 @@ from app.models import Embed
 from app.providers import find_provider
 from app.urls import normalize_url, domain_of
 from app import sources, oembed
-import re
+import logging
 
+log = logging.getLogger(__name__)
 templates = Jinja2Templates(directory="app/templates")
 router = APIRouter()
 SUPPORTED = {
     "youtube": r"(?:youtu\.be/|youtube\.com/(?:watch\?\S*v=|shorts/|embed/|live/))[A-Za-z0-9_-]{11}",
     "tiktok": r"(?:vm|vt)\.tiktok\.com/[\w.-]+|tiktok\.com/(?:t/[\w.-]+|@[\w.-]+/(?:video|photo)/\d+)",
     "instagram": r"instagram\.com/(?:p|reel|reels|tv)/[\w-]+",
-    "twitter": r"(?:twitter|x)\.com/[\w.]+/status/\d+",
-    "reddit": r"reddit\.com/r/\w+/comments/\w+",
+    "twitter": r"(?:twitter|x)\.com/(?:[\w.]+|i/web)/status/\d+",
+    "reddit": r"reddit\.com/(?:(?:r|u|user)/[\w-]+/)?comments/\w+|redd\.it/\w+",
     "spotify": r"(?:open\.)?spotify\.com/(?:intl-\w+/)?(?:track|album|playlist|episode|show)/\w+",
 }
 
@@ -75,13 +76,13 @@ async def build_embed(clean: str, base_url: str | None = None) -> Embed:
                 comment_count=m.comment_count,
                 repost_count=m.repost_count
             )
-        except Exception:
-            pass
+        except Exception as e:
+            log.warning("source %s failed for %s: %s", provider.name, clean, e)
     if provider: 
         try: 
             return await oembed.resolve(clean, provider)
-        except Exception:
-            pass
+        except Exception as e:
+            log.warning("oembed %s failed for %s: %s", provider.name, clean, e  )
     domain = domain_of(clean)
     return Embed(
         url=clean, 
@@ -93,10 +94,14 @@ async def build_embed(clean: str, base_url: str | None = None) -> Embed:
 
 def _target(path: str, request: Request) -> str:
     raw = path
-    if raw.startswith("https:/") and not raw.startswith("https://"): 
-        raw = "https://" + raw[len("http://"):]
+    if not raw:
+        return ""
+    for scheme in ("https", "http"):
+        if raw.startswith(f"{scheme}:/") and not raw.startswith(f"{scheme}://"):
+            raw = f"{scheme}://" + raw[len(f"{scheme}:/"):]
+            break
     qs = request.url.query
-    if qs and "url=" not in qs:
+    if qs: 
         raw = f"{raw}?{qs}"
     return raw
 
@@ -108,9 +113,9 @@ async def favicon():
 async def oembed_json(provider: str = "", provider_url: str = "", author: str = "", author_url: str = ""): 
     return {"version": "1.0", "type": "link", "provider_name": provider, "provider_url": provider_url, "author_name": author, "author_url": author_url}
 
-@router.get("/{path:path}", response_class=HTMLResponse)
+@router.api_route("/{path:path}", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def embed_page(path: str, request: Request, url: str | None = Query(None)): 
-    raw = url or _target(path, request)
+    raw = url if not path else _target(path, request)
     if not raw:
         return templates.TemplateResponse(request, "home.html", {"base": str(request.base_url).rstrip("/"), "patterns": list(SUPPORTED.values())})
     ctx = {"embed": None, "error": None, "page_url": str(request.url), "stats_line": "", "og_description": None, "oembed_url": None}

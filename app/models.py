@@ -25,5 +25,4 @@ class Embed(BaseModel):
     view_count: int | None = None 
     like_count: int | None = None
     comment_count: int | None = None
-    comment_count: int | None = None
     repost_count: int | None = None

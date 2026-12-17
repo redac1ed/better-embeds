@@ -11,7 +11,7 @@ PROVIDERS: tuple[Provider, ...] = (
     Provider("youtube", "https://www.youtube.com/oembed", ("youtube.com", "youtu.be")),
     Provider("tiktok", "https://www.tiktok.com/oembed", ("tiktok.com",)),
     Provider("twitter", "https://publish.twitter.com/oembed", ("twitter.com", "x.com")),
-    Provider("reddit", "https://www.reddit.com/oembed", ("reddit.com",)),
+    Provider("reddit", "https://www.reddit.com/oembed", ("reddit.com", "redd.it")),
     Provider("spotify", "https://open.spotify.com/oembed", ("spotify.com",)),
     Provider("instagram", "https://api.instagram.com/oembed", ("instagram.com",)),
 )

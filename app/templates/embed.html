@@ -15,8 +15,8 @@
     {% if embed.type == 'video' and embed.media_url %}
     <meta property="og:type" content="video.other">
     <meta property="og:video" content="{{ embed.media_url }}">
-    <meta property="og:video:secure_url" content="{{ embed.media_url }}">
-    <meta property="og:video:type" content="video/mp4">
+    {% if embed.media_url.startswith('https://') %}
+    <meta property="og:video:secure_url" content="{{ embed.media_url }}">{% endif %}
     {% if embed.width %}
     <meta property="og:video:width" content="{{ embed.width }}">{% endif %}
     {% if embed.height %}

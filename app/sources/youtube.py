@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from urllib.parse import parse_qs, urlparse
 import httpx
 import yt_dlp
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, Response
 from app.sources.base import Media, MediaError
 
 CLIENTS = ("tv_simply", "default", "tv_downgraded")
@@ -33,6 +33,8 @@ class Stream:
     view_count: int | None 
     like_count: int | None 
     comment_count: int | None
+    width: int | None = None
+    height: int | None = None 
 
 _http = httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True)
 _cache: dict[str, Stream] = {}
@@ -46,7 +48,7 @@ def youtube_id(url: str) -> str:
     host = p.hostname or ""
     if host.endswith("youtu.be"):
         vid = p.path.lstrip("/").split("/")[0]
-    elif "/shorts/" in p.path or "/embed/" in p.path:
+    elif "/shorts/" in p.path or "/embed/" in p.path or "/live/" in p.path:
         vid = p.path.split("/")[2]
     else:
         vid = parse_qs(p.query).get("v", [""])[0]
@@ -97,7 +99,9 @@ async def _fetch(vid: str) -> Stream:
             at=time.time(),
             view_count=info.get("view_count"),
             like_count=info.get("like_count"),
-            comment_count=info.get("comment_count")
+            comment_count=info.get("comment_count"),
+            width=int(info["width"]) if info.get("width") else None,
+            height=int(info["height"]) if info.get("height") else None,
         )
         _cache[vid] = s
         return s
@@ -172,16 +176,23 @@ async def resolve(url: str) -> Media:
         published_at=s.published_at,
         view_count=s.view_count,
         like_count=s.like_count,
-        comment_count=s.comment_count
+        comment_count=s.comment_count,
+        width=s.width,
+        height=s.height
     )
 
-async def stream(vid: str, range_header: str | None) -> StreamingResponse:
+async def stream(vid: str, range_header: str | None, head: bool = False) -> Response:
     """
         Stream the video from the server running this embed 
     """
     s = await _get(vid)
     rng = _parse_range(range_header, s.size)
     start, end = rng or (0, s.size - 1)
+    headers = {"Accept-Ranges": "bytes", "Content-Length": str(end - start + 1)}
+    if rng: 
+        headers["Content-Range"] = f"bytes {start}-{end}/{s.size}"
+    if head: 
+        return Response(status_code=206 if rng else 200, media_type=s.mime, headers=headers)
     first = await _open(s, start, min(start + CHUNK - 1, end), patient=True)
     if first is None:
         _cache.pop(vid, None)
@@ -189,9 +200,6 @@ async def stream(vid: str, range_header: str | None) -> StreamingResponse:
         first = await _open(s, start, min(start + CHUNK - 1, end), patient=True)
         if first is None:
             raise MediaError("YT: googlevideo refused the stream")
-    headers = {"Accept-Ranges": "bytes", "Content-Length": str(end - start + 1)}
-    if rng:
-        headers["Content-Range"] = f"bytes {start}-{end}/{s.size}"
     return StreamingResponse(
         _relay(s, first, start, end),
         status_code=206 if rng else 200,

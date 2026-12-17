@@ -4,7 +4,6 @@ from app.models import Embed
 from app.urls import normalize_url
 from typing import Annotated
 from app import sources
-from app.providers import find_provider
 from app.web import router, build_embed
 
 app = FastAPI(
@@ -27,10 +26,10 @@ async def get_embed(url: Annotated[str, Query(description="The link to embed", m
         raise HTTPException(status_code=400, detail=str(e))
     return await build_embed(clean)
 
-@app.get("/api/stream/{provider}/{media_id}")
+@app.api_route("/api/stream/{provider}/{media_id}", methods=["GET", "HEAD"])
 async def get_stream(provider: str, media_id: str, request: Request):
     try:
-        return await sources.stream(provider, media_id, request.headers.get("range"))
+        return await sources.stream(provider, media_id, request.headers.get("range"), head=request.method == "HEAD")
     except sources.MediaError as e:
         raise HTTPException(status_code=502, detail=str(e))
 

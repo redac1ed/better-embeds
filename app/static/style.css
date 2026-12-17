@@ -191,21 +191,12 @@ a {
     filter: brightness(1.08);
 }
 
-.how h2, .platforms h2 {
+.platforms h2 {
     font-size: .8rem;
     text-transform: uppercase;
     letter-spacing: .08em;
     color: var(--muted);
     margin: 0 0 12px;
-}
-
-.how p {
-    margin: 0 0 14px;
-}
-
-.examples {
-    display: grid;
-    gap: 10px;
 }
 
 .ex {

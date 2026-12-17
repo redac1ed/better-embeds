@@ -21,7 +21,7 @@ class MediaError(Exception):
 
 @dataclass
 class Media:
-    media_url: str
+    media_url: str | None = None
     type: str = "video"
     title: str = ""
     description: str | None = None
