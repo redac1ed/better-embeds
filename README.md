@@ -1,7 +1,7 @@
 # better-embeds
 An embed site for images, videos and more, supporting major platforms like YT, IG, TikTok etc.
 
-This project is strictly for educational purposes. It intends to solve the problem of providing an all-in-one embed site for convinience, NOT to provide/distribute/promote copyrighted content. I do not approve of any methods of the project being used for such illicit purposes.
+This project is strictly for educational purposes. It intends to solve the problem of providing an all-in-one embed site for convenience, NOT to provide/distribute/promote copyrighted content. I do not approve of any methods of the project being used for such illicit purposes.
 
 ## Supported Sites
 - YouTube
@@ -10,14 +10,18 @@ This project is strictly for educational purposes. It intends to solve the probl
 - X/Twitter
 - Reddit
 
+Keep in mind that the embeds would only be available in places where they are supported. This includes chat apps like Discord and Telegram. 
+
+For clients like Slack, WhatsApp etc., it provides a click-to-play embed to view the embed inside a browser, since they do not support the embed directly.
+
 
 ## How To Use
 Simply append any supported URL in front of the hosted instance, such as this: 
 
 ```text
 https://be.redac.me/https://youtu.be/dQw4w9WgXcQ
-https://be.redac.me/www.instagram.com/reel/SHORTCODE/
-https://be.redac.me/?url=https://x.com/user/status/123456789
+https://be.redac.me/www.instagram.com/reel/DfhtaCesEBZ/
+https://be.redac.me/?url=https://x.com/user/status/910031516746514432
 ```
 
 (Note: The instance running in this example isn't guaranteed to be running in the future.)

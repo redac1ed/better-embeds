@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% if embed %}
     <title>{{ embed.title or embed.site_name or "better-embeds" }}</title>
-    {% if embed.favicon %}
-    <link rel="icon" href="{{ embed.favicon }}">{% endif %}
     <meta property="og:site_name" content="{{ embed.site_name or embed.provider }}">
     <meta property="og:url" content="{{ page_url }}">
     <meta property="og:title" content="{{ embed.title or '' }}">
@@ -38,6 +36,7 @@
     {% else %}
     <title>better-embeds</title>
     {% endif %}
+    <link rel="icon" href="{{ embed.favicon if embed and embed.favicon else '/static/favicon.svg' }}">
     <link rel="stylesheet" href="/static/style.css">
 </head>
 

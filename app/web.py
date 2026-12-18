@@ -1,6 +1,6 @@
 from urllib.parse import urlencode
 from fastapi import APIRouter, Request, Query
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.templating import Jinja2Templates
 from app.models import Embed
 from app.providers import find_provider
@@ -112,9 +112,9 @@ def _target(path: str, request: Request) -> str:
         raw = f"{raw}?{qs}"
     return raw
 
-@router.get("/favicon.ico")
+@router.api_route("/favicon.ico", methods=["GET", "HEAD"])
 async def favicon():
-    return Response(status_code=204)
+    return FileResponse("app/static/favicon.svg", media_type="image/svg+xml")
 
 @router.get("/oembed.json")
 async def oembed_json(provider: str = "", provider_url: str = "", author: str = "", author_url: str = ""): 
